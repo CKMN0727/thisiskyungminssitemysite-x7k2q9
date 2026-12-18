@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈페이지 편집</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root { --main: #232a53; --line: #e2e2e2; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Pretendard, Arial, sans-serif; background: #f3f3f5; color: #222; font-size: 14px; }
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 12px 24px; background: var(--main); color: #fff; }
+  .bar h1 { font-size: 16px; margin: 0 auto 0 0; }
+  .bar .status { font-size: 13px; opacity: .85; }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: #fff; padding: 7px 12px; }
+  button.primary { background: #fff; color: var(--main); font-weight: 700; border: 0; }
+  .bar button { border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; }
+  .bar button.primary { background: #fff; color: var(--main); }
+  button.danger { color: #c0392b; }
+  button:disabled { opacity: .4; cursor: default; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .notice { background: #fff8e1; border: 1px solid #f1d98a; padding: 14px 18px; border-radius: 8px; margin-bottom: 20px; line-height: 1.7; }
+  .notice.err { background: #fdecea; border-color: #f3b3ab; }
+  .panel { background: #fff; border-radius: 10px; padding: 22px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .panel > h2 { font-size: 15px; margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
+  .panel > h2 .sp { flex: 1; }
+  label.f { display: block; margin-bottom: 12px; }
+  label.f > span { display: block; font-size: 12px; color: #777; margin-bottom: 4px; }
+  input[type=text], textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  textarea { min-height: 90px; resize: vertical; line-height: 1.6; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 14px; }
+  .proj { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 14px; }
+  .proj-head { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; }
+  .proj-head img { width: 46px; height: 60px; object-fit: cover; border-radius: 4px; background: #eee; }
+  .proj-head .t { flex: 1; }
+  .proj-head .t b { display: block; }
+  .proj-head .t small { color: #888; }
+  .proj-body { display: none; padding: 4px 16px 18px; border-top: 1px solid var(--line); }
+  .proj.open .proj-body { display: block; }
+  .drop { border: 2px dashed #c9c9d6; border-radius: 8px; padding: 18px; text-align: center; color: #777; cursor: pointer; transition: .15s; }
+  .drop.over { border-color: var(--main); background: #eef0fa; color: var(--main); }
+  .cover-box { display: flex; gap: 14px; align-items: stretch; margin-bottom: 14px; }
+  .pos-frames { display: grid; grid-template-columns: 150px 120px; gap: 6px 12px; align-items: start; }
+  .pos-frames small { font-size: 11px; color: #888; text-align: center; }
+  .pos-frame { overflow: hidden; border-radius: 6px; background: #eee; cursor: grab; touch-action: none; user-select: none; }
+  .pos-frame:active { cursor: grabbing; }
+  .pos-frame.pc { width: 150px; aspect-ratio: 3 / 5; }
+  .pos-frame.mo { width: 120px; aspect-ratio: 3 / 4; }
+  .pos-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+  .cover-box:has(.pos-frames) { flex-wrap: wrap; }
+  .pos-side { flex: 1 1 240px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .pos-ctl input[type=range] { width: 100%; min-width: 0; }
+  .pos-ctl { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .pos-ctl .hint { margin: 0; }
+  .pos-ctl label { display: grid; grid-template-columns: 80px 1fr; align-items: center; gap: 8px; }
+  .pos-ctl button { align-self: flex-start; }
+  .cover-box .drop { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 70px; }
+  .cover-box > img { width: 120px; height: 180px; object-fit: cover; border-radius: 6px; background: #eee; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+  .thumb { position: relative; width: 140px; }
+  .thumb img { width: 140px; height: 100px; object-fit: cover; border-radius: 6px; background: #eee; display: block; }
+  .thumb .tools { display: flex; gap: 4px; margin-top: 4px; }
+  .thumb .tools button { padding: 2px 6px; font-size: 12px; }
+  .thumb { width: auto; min-width: 140px; }
+  .thumb.editing img { outline: 3px solid var(--main); outline-offset: 2px; }
+  .thumb .badge { position: absolute; top: 6px; left: 6px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
+  .ipe { display: flex; flex-wrap: wrap; gap: 16px; padding: 14px; margin: 4px 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafafa; }
+  .ipe-frame { width: 300px; max-width: 100%; overflow: hidden; border-radius: 6px; background: #eee; cursor: grab; touch-action: none; user-select: none; align-self: flex-start; }
+  .ipe-frame:active { cursor: grabbing; }
+  .ipe-frame img { width: 100%; display: block; pointer-events: none; }
+  .ipe-frame.crop img { height: 100%; object-fit: cover; }
+  .ipe .pos-ctl { flex: 1 1 240px; min-width: 0; }
+  .hero-opts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 28px; margin-bottom: 8px; }
+  .chk { display: flex; align-items: center; gap: 6px; cursor: pointer; padding-bottom: 8px; }
+  .hthumb { width: 220px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fafafa; }
+  .hthumb .pics { display: flex; gap: 6px; align-items: flex-end; }
+  .hthumb .pc { width: 150px; aspect-ratio: 16 / 10; }
+  .hthumb .mo { width: 46px; aspect-ratio: 9 / 16; }
+  .hthumb .pics img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; background: #eee; display: block; }
+  .hthumb .pics small { display: block; font-size: 10px; color: #999; text-align: center; margin-top: 2px; }
+  .hthumb select { margin-top: 6px; padding: 5px 6px; font-size: 12px; }
+  .hthumb .rng { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 6px; font-size: 11px; color: #777; margin-top: 4px; }
+  .hthumb .rng input { width: 100%; }
+  .hthumb .tools { display: flex; gap: 4px; margin-top: 6px; }
+  .hthumb .tools button { padding: 2px 6px; font-size: 12px; }
+  .hthumb .tools .danger { margin-left: auto; }
+  #heroAddCovers { font-size: 12px; line-height: 1.4; }
+  .info-row { display: grid; grid-template-columns: 140px 1fr auto; gap: 8px; margin-bottom: 6px; }
+  .sub { font-size: 12px; color: #777; margin: 16px 0 6px; font-weight: 600; }
+  .hint { font-size: 12px; color: #999; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #222; color: #fff; padding: 10px 18px; border-radius: 8px; opacity: 0; transition: .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .locked { opacity: .45; pointer-events: none; }
+  .ts-head, .ts-row { display: grid; grid-template-columns: 200px 170px 104px 124px 1fr; gap: 12px; align-items: center; }
+  .ts-row .sz.mo button { padding: 4px 8px; font-size: 12px; }
+  .ts-row .msz::placeholder { color: #bbb; }
+  .ts-head { font-size: 12px; color: #777; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .ts-row { padding: 9px 0; border-bottom: 1px solid #f0f0f0; }
+  .ts-row .nm { font-size: 13px; }
+  .ts-row .sz { display: flex; gap: 8px; align-items: center; }
+  .ts-row .sz input[type=range] { flex: 1; }
+  .ts-row .sz input[type=number] { width: 58px; font: inherit; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .ts-row .pv { font-family: var(--font), Pretendard, sans-serif; color: var(--main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* ---------- 미리보기 창 ---------- */
+  .pv-drawer { position: fixed; right: 0; bottom: 0; width: 440px; background: #e4e5ea; border-left: 1px solid #d3d4da; display: none; flex-direction: column; z-index: 15; }
+  .pv-drawer.pc { width: 56vw; }
+  body.pv-open .pv-drawer { display: flex; }
+  body.pv-open .wrap { max-width: none; margin: 0 calc(440px + 8px) 0 0; }
+  body.pv-open.pv-pc .wrap { margin-right: calc(56vw + 8px); }
+  .pv-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 12px; border-bottom: 1px solid #d3d4da; background: #f3f3f5; }
+  .pv-tools select { width: auto; flex: 1; min-width: 140px; padding: 6px 8px; }
+  .pv-tools button.on { background: var(--main); color: #fff; border-color: var(--main); }
+  .pv-stage { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start; padding: 14px; }
+  .pv-device { background: #fff; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.12); flex: none; }
+  .pv-device.mobile { border-radius: 26px; border: 8px solid #1d1d22; }
+  .pv-device.pc { border-radius: 6px; }
+  .pv-device iframe { border: 0; display: block; transform-origin: 0 0; background: #f8f8f8; }
+  .pv-note { font-size: 11px; color: #888; padding: 0 12px 10px; }
+
+  /* =========================================================
+     어두운 갤러리 분위기 (홈페이지와 같은 검은 배경 · 흰 글씨)
+     ========================================================= */
+  :root { color-scheme: dark; --line: #2a2a2a; --main: #fff; --ink: #ededed; --muted: #8a8a8a; --faint: #5f5f5f; --panel: #111; --field: #0a0a0a; }
+  ::selection { background: #fff; color: #000; }
+  body { background: #000; color: var(--ink); letter-spacing: .01em; }
+  input[type=range], input[type=checkbox] { accent-color: #fff; }
+
+  .bar { background: rgba(0,0,0,.92); backdrop-filter: blur(8px); border-bottom: 1px solid #1d1d1d; padding: 14px 28px; }
+  .bar h1 { font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+  .bar .status { color: var(--muted); opacity: 1; font-size: 12px; letter-spacing: .04em; }
+
+  button { border-radius: 0; border: 1px solid #333; background: transparent; color: var(--ink); letter-spacing: .03em; transition: border-color .2s, background .2s, color .2s; }
+  button:hover:not(:disabled) { border-color: #fff; color: #fff; }
+  button.primary, .bar button.primary { background: #fff; color: #000; border: 1px solid #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #d9d9d9; color: #000; }
+  .bar button { border-color: #333; color: var(--ink); }
+  button.danger { color: #ff8a7a; }
+  button.danger:hover:not(:disabled) { border-color: #ff8a7a; color: #ff8a7a; }
+
+  .wrap { padding: 36px 28px 80px; }
+  .notice { background: #12110b; border: 1px solid #3a3420; color: #e6dcbc; border-radius: 0; }
+  .notice.err { background: #170c0a; border-color: #4f2620; color: #f2c3ba; }
+  .panel { background: var(--panel); border: 1px solid #1d1d1d; border-radius: 0; box-shadow: none; padding: 28px; margin-bottom: 16px; }
+  .panel > h2 { font-size: 13px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #fff; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid #222; }
+  .panel > h2 .hint { text-transform: none; letter-spacing: .02em; }
+  label.f > span, .sub { color: var(--muted); letter-spacing: .06em; }
+  .sub { text-transform: uppercase; font-size: 11px; }
+  .hint { color: var(--faint); }
+  .hint b, .notice b { color: #fff; }
+
+  input[type=text], input[type=number], textarea, select { background: var(--field); color: var(--ink); border: 1px solid var(--line); border-radius: 0; transition: border-color .2s; }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus, select:focus { outline: none; border-color: #fff; }
+  input::placeholder, textarea::placeholder { color: #4a4a4a; }
+  input[type=color] { background: var(--field); border-radius: 0 !important; }
+  .ts-row .sz input[type=number] { background: var(--field); color: var(--ink); border-color: var(--line); border-radius: 0; }
+
+  .proj { border-color: var(--line); border-radius: 0; background: #0c0c0c; }
+  .proj-head:hover { background: #161616; }
+  .proj-head img, .pos-frame, .cover-box > img, .thumb img, .ipe-frame, .hthumb .pics img { background: #1c1c1c; border-radius: 0; }
+  .proj-head .t small { color: var(--muted); }
+  .proj-body { border-top-color: var(--line); }
+  .drop { border: 1px dashed #3a3a3a; border-radius: 0; color: var(--muted); }
+  .drop:hover { border-color: #777; color: #ccc; }
+  .drop.over { border-color: #fff; background: #1a1a1a; color: #fff; }
+  .ipe, .hthumb { background: #0a0a0a; border-color: var(--line); border-radius: 0; }
+  .thumb.editing img { outline-color: #fff; }
+  .hthumb .rng, .hthumb .pics small { color: var(--muted); }
+
+  .ts-head { color: var(--muted); border-bottom-color: var(--line); }
+  .ts-row { border-bottom-color: #1a1a1a; }
+  .ts-row .pv { color: #fff; }
+  .ts-row .msz::placeholder { color: #555; }
+
+  .toast { background: #fff; color: #000; border-radius: 0; letter-spacing: .02em; }
+
+  .pv-drawer { background: #070707; border-left: 1px solid #1d1d1d; }
+  .pv-tools { background: #0d0d0d; border-bottom-color: #1d1d1d; }
+  .pv-tools button.on { background: #fff; color: #000; border-color: #fff; }
+  .pv-device { background: #000; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+  .pv-device.mobile { border-color: #262626; }
+  .pv-device iframe { background: #000; }
+  .pv-note { color: var(--faint); }
+  /* 편집 페이지 글씨 크기 (상단 가− / 가+). 편집 영역과 상단 줄만 커지고, 미리보기는 실제 크기 그대로 */
+  .bar, .wrap > * { zoom: var(--ui-zoom, 1); }
+  .ui-zoom { display: inline-flex; gap: 2px; margin-left: 6px; }
+  .ui-zoom button { padding: 6px 9px; min-width: 0; font-size: 12px; }
+  #zoomReset { min-width: 52px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>홈페이지 편집 <small style="font-weight:400;opacity:.6;font-size:12px">v15</small></h1>
+  <span class="status" id="status">폴더 연결 전</span>
+  <button id="connectBtn" class="primary">① 폴더 연결</button>
+  <button id="saveBtn" class="primary" disabled>② 저장</button>
+  <button id="pvToggle">📱 미리보기</button>
+  <button onclick="window.open('index.html','_blank')">사이트 보기</button>
+  <span class="ui-zoom" title="이 편집 페이지의 글씨 크기 (홈페이지에는 영향 없음)">
+    <button type="button" id="zoomOut" aria-label="편집 페이지 글씨 작게">가−</button>
+    <button type="button" id="zoomReset" aria-label="편집 페이지 글씨 원래대로">100%</button>
+    <button type="button" id="zoomIn" aria-label="편집 페이지 글씨 크게">가+</button>
+  </span>
+</div>
+<script>
+  // 편집 페이지 글씨 크기: 가− / 가+ (90%~160%), 가운데 % 를 누르면 원래대로. 이 컴퓨터에 기억돼요.
+  (function () {
+    const KEY = "adminZoom", MIN = 0.9, MAX = 1.6, STEP = 0.1;
+    let z = parseFloat(localStorage.getItem(KEY)) || 1;
+    const apply = () => {
+      z = Math.min(MAX, Math.max(MIN, Math.round(z * 10) / 10));
+      document.documentElement.style.setProperty("--ui-zoom", z);
+      localStorage.setItem(KEY, z);
+      document.getElementById("zoomReset").textContent = Math.round(z * 100) + "%";
+      document.getElementById("zoomOut").disabled = z <= MIN;
+      document.getElementById("zoomIn").disabled = z >= MAX;
+    };
+    document.getElementById("zoomOut").onclick = () => { z -= STEP; apply(); };
+    document.getElementById("zoomIn").onclick = () => { z += STEP; apply(); };
+    document.getElementById("zoomReset").onclick = () => { z = 1; apply(); };
+    apply();
+  })();
+</script>
+
+<div class="wrap">
+  <div class="notice" id="notice">
+    <b>처음 한 번만:</b> 위의 <b>① 폴더 연결</b>을 누르고, 이 홈페이지 파일들(index.html, data.js, images)이 들어 있는 폴더를 선택한 뒤 <b>편집 허용</b>을 눌러 주세요.<br>
+    그다음 사진을 끌어다 놓거나 클릭해서 고르면 <b>images 폴더에 자동으로 저장</b>돼요. 글을 고친 뒤에는 <b>② 저장</b>을 눌러야 반영돼요.<br>
+    <span class="hint">※ Chrome 또는 Edge 브라우저에서 사용하세요.</span>
+  </div>
+
+  <div id="editor" class="locked">
+    <div class="panel">
+      <h2>기본 정보</h2>
+      <div class="row">
+        <label class="f"><span>로고 (진한 글씨)</span><input type="text" data-k="logoBold"></label>
+        <label class="f"><span>로고 (연한 글씨)</span><input type="text" data-k="logoLight"></label>
+        <label class="f"><span>사이트 이름 (브라우저 탭)</span><input type="text" data-k="siteName"></label>
+        <label class="f"><span>메인 색상</span><input type="color" data-k="mainColor" style="width:100%;height:38px;border:1px solid var(--line);border-radius:6px;padding:2px"></label>
+      </div>
+      <div class="row" style="grid-template-columns: 200px 1fr">
+        <label class="f"><span>'전체 보기' 버튼 이름</span><input type="text" data-k="allLabel"></label>
+        <label class="f"><span>카테고리 (쉼표로 구분)</span><input type="text" id="cats"></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>첫 화면 슬라이드 <span class="hint" style="font-weight:400">(홈페이지에 들어가자마자 화면 가득 바뀌는 사진)</span></h2>
+      <div class="hero-opts">
+        <label class="chk"><input type="checkbox" id="heroShow"> 첫 화면 슬라이드 사용 <span class="hint">(끄면 바로 프로젝트 목록부터 보여요)</span></label>
+        <label class="chk"><input type="checkbox" id="heroTitle"> 사진 왼쪽 아래에 연결된 프로젝트 이름 표시</label>
+        <label class="f" style="max-width:220px;margin:0"><span>사진 바뀌는 간격 (초)</span><input type="text" id="heroInterval" inputmode="decimal"></label>
+      </div>
+      <p class="hint" id="heroAutoNote"></p>
+      <div class="thumbs" id="heroThumbs"></div>
+      <div class="row" style="grid-template-columns: 1fr auto; align-items: stretch; gap: 10px">
+        <div class="drop" id="heroDrop">사진 여러 장을 끌어다 놓거나 클릭해서 선택 (가로로 긴 사진 추천)</div>
+        <button id="heroAddCovers" title="각 프로젝트의 대표 사진을 슬라이드에 넣어요">+ 프로젝트 대표 사진<br>한 번에 넣기</button>
+      </div>
+      <p class="hint">※ 사진마다 <b>연결할 프로젝트</b>를 고르면, 방문자가 그 사진을 눌렀을 때 그 프로젝트로 이동해요. <b>가로·세로</b> 막대는 화면에 보일 부분을 정해요 (휴대폰처럼 세로 화면에서는 양옆이 잘려요).</p>
+    </div>
+
+    <div class="panel">
+      <h2><span>글씨 설정</span><span class="sp"></span><button id="resetText">기본값으로 되돌리기</button></h2>
+      <label class="f" style="max-width:320px"><span>글씨체 (사이트 전체)</span><select id="fontSel"></select></label>
+      <div class="ts-head"><span>항목</span><span>PC 크기 (px)</span><span>📱 모바일 크기</span><span>굵기</span><span>미리보기 (PC)</span></div>
+      <p class="hint" style="margin:6px 0 0">📱 모바일 크기를 비워 두면 PC와 같은 크기예요(연한 숫자). ↺ 를 누르면 다시 PC와 같아져요. 결과는 '📱 미리보기'의 모바일 화면에서 바로 확인할 수 있어요.</p>
+      <div id="textParts"></div>
+      <p class="hint">※ 글씨체마다 지원하는 굵기가 달라서, 일부 굵기는 차이가 없어 보일 수 있어요.</p>
+    </div>
+
+    <div class="panel">
+      <h2><span>프로젝트</span><span class="sp"></span><button id="addProj">+ 프로젝트 추가</button></h2>
+      <p class="hint" style="margin-top:-8px">제목을 누르면 펼쳐져요. ↑↓ 버튼으로 목록 순서를 바꿀 수 있어요.</p>
+      <div id="projList"></div>
+    </div>
+
+    <div class="panel">
+      <h2>ABOUT 페이지</h2>
+      <div class="cover-box">
+        <img id="aboutImg" alt="">
+        <div class="drop" id="aboutDrop">사진을 여기로 끌어다 놓거나 클릭해서 선택</div>
+      </div>
+      <div class="row">
+        <label class="f"><span>페이지 제목</span><input type="text" data-a="title"></label>
+        <label class="f"><span>사진 위치</span><select data-a="photoPos"><option value="left">왼쪽</option><option value="right">오른쪽</option><option value="none">사진 없음</option></select></label>
+      </div>
+      <div class="row">
+        <label class="f"><span>이름</span><input type="text" data-a="name"></label>
+        <label class="f"><span>영문 이름</span><input type="text" data-a="nameEn"></label>
+        <label class="f"><span>한 줄 소개 (전공·직함 등)</span><input type="text" data-a="role"></label>
+      </div>
+      <label class="f"><span>소개글 (선택 · 빈 줄로 문단 구분)</span><textarea id="aboutIntro"></textarea></label>
+
+      <div class="sub">이력 항목 (Education, Awards 등)</div>
+      <p class="hint" style="margin:-2px 0 8px">줄마다 <b>날짜 · 내용 · 기관(부가설명)</b> 세 칸이에요. 기관 칸에 쓴 글은 사이트에서 내용 아래 줄에 작은 회색 글씨로 보여요. 비워 두면 내용만 나와요.</p>
+      <div id="cvSecs"></div>
+      <button id="addSec">+ 이력 항목 추가</button>
+
+      <div class="sub" style="margin-top:24px">스킬 (점 5개 중 몇 개 채울지)</div>
+      <div id="skillGroups"></div>
+      <button id="addSkillGroup">+ 스킬 그룹 추가</button>
+    </div>
+
+    <div class="panel">
+      <h2>CONTACT 페이지</h2>
+      <div class="row">
+        <label class="f"><span>페이지 제목</span><input type="text" data-c="title"></label>
+        <label class="f"><span>주소</span><input type="text" data-c="address"></label>
+        <label class="f"><span>이메일 (누르면 메일 쓰기)</span><input type="text" data-c="email"></label>
+        <label class="f"><span>인스타그램 (@아이디 · 누르면 새 탭)</span><input type="text" data-c="instagram"></label>
+      </div>
+      <p class="hint" style="margin-top:-4px">※ 칸을 비워 두면 그 줄은 사이트에 안 나와요.</p>
+
+      <div class="sub">CV 파일</div>
+      <div class="row">
+        <label class="f"><span>버튼 글자</span><input type="text" data-c="cvLabel"></label>
+        <label class="f"><span>파일 경로 (보통 그대로 두세요)</span><input type="text" data-c="cv"></label>
+      </div>
+      <div class="drop" id="cvDrop">CV PDF 파일을 끌어다 놓거나 클릭해서 선택 → 홈페이지 폴더에 저장돼요</div>
+      <p class="hint" id="cvState"></p>
+
+      <div class="sub">마무리 문장 · 푸터</div>
+      <label class="f"><span>마무리 문장 (왼쪽 아래, 이탤릭)</span><input type="text" data-c="quote"></label>
+      <label class="f"><span>푸터 (맨 아래 작은 글씨)</span><input type="text" data-c="footer"></label>
+
+      <div class="sub">오른쪽 사진 (2장 이상이면 자동으로 넘어가요)</div>
+      <label class="f" style="max-width:220px"><span>사진 바뀌는 간격 (초)</span><input type="text" data-c="interval" inputmode="decimal"></label>
+      <div class="thumbs" id="contactThumbs"></div>
+      <div class="drop" id="contactDrop">사진 여러 장을 끌어다 놓거나 클릭해서 선택 (가로 사진 추천)</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<aside class="pv-drawer" id="pvDrawer">
+  <div class="pv-tools">
+    <button id="pvMobile" class="on">📱 모바일</button>
+    <button id="pvPc">💻 PC</button>
+    <select id="pvPage"></select>
+    <button id="pvReload" title="미리보기 새로고침">↻</button>
+  </div>
+  <div class="pv-stage" id="pvStage">
+    <div class="pv-device mobile" id="pvDevice"><iframe id="pvFrame" title="미리보기"></iframe></div>
+  </div>
+  <div class="pv-note">※ 고치는 내용이 저장 전에도 바로 보여요. 실제 홈페이지에 반영하려면 ② 저장을 누르세요.</div>
+</aside>
+
+<script src="data.js"></script>
+<script src="fonts.js"></script>
+<script>
+(() => {
+  // ---------- 상태 ----------
+  const S = JSON.parse(JSON.stringify(SITE));
+  const P = JSON.parse(JSON.stringify(PROJECTS));
+  if (!S.allLabel) S.allLabel = "ALL";
+  let dir = null, imgDir = null, dirty = false;
+  const blobUrls = {}; // 방금 올린 사진 미리보기
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2200); };
+  const setDirty = (v = true) => { dirty = v; $("#status").textContent = v ? "● 저장 안 된 변경 있음" : "✓ 저장됨"; if (v && window.__pvSchedule) window.__pvSchedule(); };
+  const src = (p) => blobUrls[p] || p || "images/(none)";
+  const PH = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#1c1c1c"/></svg>');
+  const imgTag = (p, extra = "") => `<img src="${esc(src(p))}" onerror="this.onerror=null;this.src='${PH}'" ${extra}>`;
+
+  if (!window.showDirectoryPicker) {
+    const n = $("#notice"); n.classList.add("err");
+    n.innerHTML = "이 브라우저는 폴더에 직접 저장하는 기능을 지원하지 않아요. <b>Chrome</b> 또는 <b>Edge</b>로 이 파일(admin.html)을 열어 주세요.";
+    $("#connectBtn").disabled = true;
+  }
+
+  // ---------- 폴더 연결 ----------
+  // 한 번 연결한 폴더를 브라우저에 기억해 두고, 다음에 열 때 자동으로 다시 연결해요.
+  const db = () => new Promise((res, rej) => {
+    const r = indexedDB.open("site-admin", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const kv = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }); };
+  // 폴더마다 따로 기억해요 (다른 홈페이지 폴더와 섞이지 않게)
+  const here = location.pathname.replace(/[^/]*$/, "");
+  const folderName = decodeURIComponent(here.split("/").filter(Boolean).pop() || "");
+  const KEY = "dir:" + here;
+  const saveHandle = (h) => kv("readwrite", (s) => s.put(h, KEY)).catch(() => {});
+  const loadHandle = async () => {
+    const h = await kv("readonly", (s) => s.get(KEY)).catch(() => null);
+    if (h) return h;
+    const old = await kv("readonly", (s) => s.get("dir")).catch(() => null); // 예전 방식으로 기억한 폴더
+    return old && old.name === folderName ? old : null;
+  };
+
+  let saved = null;
+  async function useDir(d) {
+    dir = d;
+    imgDir = await d.getDirectoryHandle("images", { create: true });
+    $("#editor").classList.remove("locked");
+    $("#saveBtn").disabled = false;
+    $("#connectBtn").textContent = "✓ " + d.name;
+    $("#notice").style.display = "none";
+    setDirty(false); $("#status").textContent = "연결됨 — 편집하세요";
+    if (window.__showCvState) window.__showCvState();
+  }
+
+  $("#connectBtn").onclick = async () => {
+    try {
+      // 기억해 둔 폴더가 있으면 폴더 선택 없이 권한만 다시 받기
+      if (saved && !dir) {
+        if ((await saved.requestPermission({ mode: "readwrite" })) === "granted") return useDir(saved);
+      }
+      const d = await window.showDirectoryPicker({ mode: "readwrite", id: "site", startIn: saved || "desktop" });
+      try { await d.getFileHandle("data.js"); } catch {
+        alert("선택한 폴더에 data.js가 없어요.\nindex.html, data.js가 들어 있는 홈페이지 폴더를 선택해 주세요."); return;
+      }
+      if (folderName && d.name !== folderName && !confirm(`지금 열린 편집 페이지는 '${folderName}' 폴더에 있는데, '${d.name}' 폴더를 고르셨어요.\n다른 홈페이지 내용을 덮어쓸 수 있어요. 그래도 연결할까요?`)) return;
+      if ((await d.requestPermission({ mode: "readwrite" })) !== "granted") return;
+      await saveHandle(d);
+      saved = d;
+      await useDir(d);
+    } catch (e) { if (e.name !== "AbortError") alert("폴더 연결 실패: " + e.message); }
+  };
+
+  // 페이지를 열 때 기억해 둔 폴더로 자동 연결 시도
+  (async () => {
+    if (!window.showDirectoryPicker) return;
+    saved = await loadHandle();
+    if (!saved) return;
+    try {
+      if ((await saved.queryPermission({ mode: "readwrite" })) === "granted") return useDir(saved);
+      $("#connectBtn").textContent = "① 다시 연결 (" + saved.name + ")";
+      $("#notice").innerHTML = `지난번에 연결한 <b>${esc(saved.name)}</b> 폴더를 기억하고 있어요. 위의 <b>① 다시 연결</b>을 누르고 <b>허용</b>만 누르면 돼요.<br><span class="hint">※ 허용 창에 '방문할 때마다 허용'이 보이면 그걸 고르세요. 다음부터는 아예 안 물어봐요.</span>`;
+    } catch { saved = null; }
+  })();
+
+  // ---------- 사진 저장 ----------
+  async function shrink(file) {
+    // 너무 큰 사진은 가로·세로 최대 2400px, JPG로 줄여서 저장
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { blob: file, ext: (file.name.split(".").pop() || "jpg").toLowerCase() };
+    const bmp = await createImageBitmap(file);
+    const max = 2400, big = Math.max(bmp.width, bmp.height);
+    if (big <= max && file.size < 1.5e6) return { blob: file, ext: file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg" };
+    const r = Math.min(1, max / big), c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.86));
+    return { blob, ext: "jpg" };
+  }
+  async function saveImage(file, prefix) {
+    if (!imgDir) { alert("먼저 ① 폴더 연결을 해 주세요."); return null; }
+    if (!file.type.startsWith("image/")) { toast("이미지 파일만 넣을 수 있어요"); return null; }
+    const { blob, ext } = await shrink(file);
+    const safe = String(prefix).replace(/[^\w가-힣-]/g, "_");
+    const name = `${safe}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ext}`;
+    const fh = await imgDir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable(); await w.write(blob); await w.close();
+    const path = "images/" + name;
+    blobUrls[path] = URL.createObjectURL(blob);
+    return path;
+  }
+  function makeDrop(el, multiple, onFiles) {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "image/*"; input.multiple = multiple; input.hidden = true;
+    el.after(input);
+    el.onclick = () => input.click();
+    input.onchange = () => { onFiles([...input.files]); input.value = ""; };
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+    el.ondragleave = () => el.classList.remove("over");
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove("over"); onFiles([...e.dataTransfer.files]); };
+  }
+
+  // ---------- 기본 정보 ----------
+  document.querySelectorAll("[data-k]").forEach((i) => { i.value = S[i.dataset.k] || ""; i.oninput = () => { S[i.dataset.k] = i.value; setDirty(); }; });
+  $("#cats").value = S.categories.join(", ");
+  $("#cats").oninput = () => { S.categories = $("#cats").value.split(",").map((s) => s.trim()).filter(Boolean); setDirty(); renderProjects(); };
+  // ---------- CONTACT ----------
+  const C = S.contact;
+  delete C.tel; // 전화번호는 사이트에 올리지 않아요
+  C.title ??= "CONTACT"; C.cv ??= "cv.pdf"; C.cvLabel ??= "DOWNLOAD CV ↓";
+  C.quote ??= ""; C.footer ??= ""; C.images ||= []; C.interval ??= 3;
+  document.querySelectorAll("[data-c]").forEach((i) => { i.value = C[i.dataset.c] ?? ""; i.oninput = () => {
+    C[i.dataset.c] = i.dataset.c === "interval" ? (parseFloat(i.value) || 3) : i.value; setDirty(); }; });
+  function renderContactImgs() {
+    $("#contactThumbs").innerHTML = C.images.map((im, i) => `
+      <div class="thumb">${imgTag(im)}
+        <div class="tools"><button data-ci="left" data-i="${i}" ${i === 0 ? "disabled" : ""}>←</button><button data-ci="right" data-i="${i}" ${i === C.images.length - 1 ? "disabled" : ""}>→</button><button data-ci="del" data-i="${i}" class="danger">빼기</button></div>
+      </div>`).join("") || `<p class="hint">아직 사진이 없어요. 사진이 없으면 회색 칸으로 보여요.</p>`;
+    $("#contactThumbs").querySelectorAll("[data-ci]").forEach((b) => b.onclick = () => {
+      const i = +b.dataset.i, a = b.dataset.ci, im = C.images;
+      if (a === "left") [im[i - 1], im[i]] = [im[i], im[i - 1]];
+      if (a === "right") [im[i + 1], im[i]] = [im[i], im[i + 1]];
+      if (a === "del") im.splice(i, 1);
+      setDirty(); renderContactImgs();
+    });
+  }
+  renderContactImgs();
+  makeDrop($("#contactDrop"), true, async (fs) => {
+    let n = 0;
+    for (const f of fs) { const p = await saveImage(f, "contact"); if (p) { C.images.push(p); n++; } }
+    if (n) { setDirty(); renderContactImgs(); toast(`사진 ${n}장을 넣었어요`); }
+  });
+  // ---------- 첫 화면 슬라이드 ----------
+  // S.hero = { show, interval(초), showTitle, images: [{ src, project(연결할 프로젝트 코드), x, y (0~100 보일 위치) }] }
+  const H = (S.hero ||= {});
+  H.show ??= true; H.interval ??= 4.5; H.showTitle ??= true; H.images ||= [];
+  $("#heroShow").checked = H.show !== false;
+  $("#heroTitle").checked = H.showTitle !== false;
+  $("#heroInterval").value = H.interval;
+  $("#heroShow").onchange = (e) => { H.show = e.target.checked; setDirty(); };
+  $("#heroTitle").onchange = (e) => { H.showTitle = e.target.checked; setDirty(); };
+  $("#heroInterval").oninput = (e) => { H.interval = parseFloat(e.target.value) || 4.5; setDirty(); };
+  const heroPos = (it) => `object-position:${it.x ?? 50}% ${it.y ?? 50}%`;
+  function renderHero() {
+    const im = H.images;
+    $("#heroAutoNote").innerHTML = im.length ? `사진 ${im.length}장 · 왼쪽부터 순서대로 보여요.`
+      : `지금은 따로 고른 사진이 없어서, <b>각 프로젝트의 대표 사진</b>이 자동으로 나와요. 아래에 사진을 넣으면 그 사진들로 바뀌어요.`;
+    $("#heroThumbs").innerHTML = im.map((it, i) => `
+      <div class="hthumb" data-i="${i}">
+        <div class="pics">
+          <div class="pc">${imgTag(it.src, `style="${heroPos(it)}"`)}<small>💻 PC</small></div>
+          <div class="mo">${imgTag(it.src, `style="${heroPos(it)}"`)}<small>📱</small></div>
+        </div>
+        <select data-h="project"><option value="">연결할 프로젝트 없음</option>${P.map((p) =>
+          `<option value="${esc(p.id)}" ${p.id === it.project ? "selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</select>
+        <label class="rng">가로<input type="range" min="0" max="100" data-h="x" value="${it.x ?? 50}"></label>
+        <label class="rng">세로<input type="range" min="0" max="100" data-h="y" value="${it.y ?? 50}"></label>
+        <div class="tools"><button data-ha="left" ${i === 0 ? "disabled" : ""}>←</button><button data-ha="right" ${i === im.length - 1 ? "disabled" : ""}>→</button><button data-ha="del" class="danger">빼기</button></div>
+      </div>`).join("");
+    $("#heroThumbs").querySelectorAll(".hthumb").forEach((el) => {
+      const i = +el.dataset.i, it = im[i];
+      el.querySelector("[data-h=project]").onchange = (e) => { it.project = e.target.value; setDirty(); };
+      el.querySelectorAll("input[type=range]").forEach((r) => r.oninput = () => {
+        it[r.dataset.h] = +r.value;
+        el.querySelectorAll(".pics img").forEach((img) => img.style.objectPosition = `${it.x ?? 50}% ${it.y ?? 50}%`);
+        setDirty();
+      });
+      el.querySelectorAll("[data-ha]").forEach((b) => b.onclick = () => {
+        const a = b.dataset.ha;
+        if (a === "left") [im[i - 1], im[i]] = [im[i], im[i - 1]];
+        if (a === "right") [im[i + 1], im[i]] = [im[i], im[i + 1]];
+        if (a === "del") im.splice(i, 1);
+        setDirty(); renderHero();
+      });
+    });
+  }
+  window.__renderHero = renderHero;
+  renderHero();
+  makeDrop($("#heroDrop"), true, async (fs) => {
+    let n = 0;
+    for (const f of fs) { const p = await saveImage(f, "hero"); if (p) { H.images.push({ src: p, project: "", x: 50, y: 50 }); n++; } }
+    if (n) { setDirty(); renderHero(); toast(`사진 ${n}장을 넣었어요`); }
+  });
+  $("#heroAddCovers").onclick = () => {
+    let n = 0;
+    P.forEach((p) => {
+      const s = p.cover || (p.images || [])[0];
+      if (!s || H.images.some((it) => it.src === s)) return;
+      const c = p.coverPos || {};
+      H.images.push({ src: s, project: p.id, x: c.x ?? 50, y: c.y ?? 50 }); n++;
+    });
+    if (n) { setDirty(); renderHero(); toast(`대표 사진 ${n}장을 넣었어요 (사진이 없는 프로젝트는 회색 칸이에요 — 필요 없으면 '빼기')`); }
+    else toast("더 넣을 대표 사진이 없어요");
+  };
+
+  // CV: PDF를 홈페이지 폴더에 cv.pdf(또는 적어 둔 경로)로 저장
+  (function () {
+    const el = $("#cvDrop"), input = document.createElement("input");
+    input.type = "file"; input.accept = "application/pdf,.pdf"; input.hidden = true; el.after(input);
+    const showState = async () => {
+      if (!dir) { $("#cvState").textContent = ""; return; }
+      try { await dir.getFileHandle(C.cv || "cv.pdf"); $("#cvState").textContent = `✓ 폴더에 '${C.cv || "cv.pdf"}' 파일이 있어요.`; }
+      catch { $("#cvState").textContent = `아직 '${C.cv || "cv.pdf"}' 파일이 없어요. 없으면 버튼을 눌러도 다운로드가 안 돼요.`; }
+    };
+    window.__showCvState = showState;
+    const put = async (file) => {
+      if (!dir) return alert("먼저 ① 폴더 연결을 해 주세요.");
+      if (!/\.pdf$/i.test(file.name) && file.type !== "application/pdf") return toast("PDF 파일만 넣을 수 있어요");
+      const name = (C.cv || "cv.pdf").replace(/^\/+/, "");
+      if (name.includes("/")) return alert("CV 파일 경로는 'cv.pdf'처럼 폴더 없이 적어 주세요.");
+      const fh = await dir.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(file); await w.close();
+      C.cv = name; toast("CV를 저장했어요"); showState();
+    };
+    el.onclick = () => input.click();
+    input.onchange = () => { if (input.files[0]) put(input.files[0]); input.value = ""; };
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+    el.ondragleave = () => el.classList.remove("over");
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove("over"); if (e.dataTransfer.files[0]) put(e.dataTransfer.files[0]); };
+  })();
+  // ---------- ABOUT ----------
+  const A = S.about;
+  A.photoPos ||= "left"; A.intro ||= []; A.sections ||= []; A.skills ||= [];
+  // 예전 방식(문단 통째로)으로 쓴 글이 있으면 소개글로 옮기기
+  if (A.paragraphs && A.paragraphs.length) { A.intro = A.intro.concat(A.paragraphs); }
+  delete A.paragraphs;
+  $("#aboutIntro").closest(".panel").querySelectorAll("[data-a]").forEach((i) => { i.value = A[i.dataset.a] || ""; i.oninput = i.onchange = () => { A[i.dataset.a] = i.value; setDirty(); }; });
+  $("#aboutIntro").value = A.intro.join("\n\n");
+  $("#aboutIntro").oninput = (e) => { A.intro = splitParas(e.target.value); setDirty(); };
+  const mv = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+  const box = (inner) => `<div class="proj" style="padding:12px 14px">${inner}</div>`;
+
+  // 예전처럼 "수상명 ㅣ 기관" 한 칸에 쓴 글은 두 칸(내용 / 아래 줄)으로 나눠서 보여줘요
+  A.sections.forEach((s) => (s.items || []).forEach((it) => {
+    if (it.sub) return;
+    const t = String(it.text || "").trim();
+    const m = t.match(/^(.*?)\s*[ㅣ|｜]\s*(.+)$/) || t.match(/^(.*\S)\s*\(([^()]+)\)$/);
+    if (m) { it.text = m[1]; it.sub = m[2]; }
+  }));
+
+  function renderCV() {
+    $("#cvSecs").innerHTML = A.sections.map((s, si) => box(`
+      <div class="info-row" style="grid-template-columns:1fr auto auto auto">
+        <input type="text" data-s="title" data-si="${si}" value="${esc(s.title)}" placeholder="항목 이름 (예: Awards)" style="font-weight:700">
+        <button data-sa="up" data-si="${si}">↑</button><button data-sa="down" data-si="${si}">↓</button><button data-sa="del" data-si="${si}" class="danger">항목 삭제</button>
+      </div>
+      ${(s.items || []).map((it, ii) => `
+        <div class="info-row" style="grid-template-columns:120px minmax(0,1.3fr) minmax(0,1fr) auto auto auto">
+          <input type="text" data-it="date" data-si="${si}" data-ii="${ii}" value="${esc(it.date)}" placeholder="날짜 (2025.12)">
+          <input type="text" data-it="text" data-si="${si}" data-ii="${ii}" value="${esc(it.text)}" placeholder="내용 (예: 도로경관디자인대전 장려)">
+          <input type="text" data-it="sub" data-si="${si}" data-ii="${ii}" value="${esc(it.sub || "")}" placeholder="기관·부가설명 (선택)" style="color:#777">
+          <button data-ia="up" data-si="${si}" data-ii="${ii}">↑</button><button data-ia="down" data-si="${si}" data-ii="${ii}">↓</button><button data-ia="del" data-si="${si}" data-ii="${ii}" class="danger">✕</button>
+        </div>`).join("")}
+      <button data-sa="addItem" data-si="${si}">+ 줄 추가</button>`)).join("");
+    const r = $("#cvSecs");
+    r.querySelectorAll("input[data-s]").forEach((i) => i.oninput = () => { A.sections[i.dataset.si].title = i.value; setDirty(); });
+    r.querySelectorAll("input[data-it]").forEach((i) => i.oninput = () => { A.sections[i.dataset.si].items[i.dataset.ii][i.dataset.it] = i.value; setDirty(); });
+    r.querySelectorAll("button[data-sa]").forEach((b) => b.onclick = () => {
+      const si = +b.dataset.si, a = b.dataset.sa;
+      if (a === "up") mv(A.sections, si, -1);
+      if (a === "down") mv(A.sections, si, 1);
+      if (a === "del") { if (!confirm(`'${A.sections[si].title}' 항목을 통째로 삭제할까요?`)) return; A.sections.splice(si, 1); }
+      if (a === "addItem") (A.sections[si].items ||= []).push({ date: "", text: "", sub: "" });
+      setDirty(); renderCV();
+    });
+    r.querySelectorAll("button[data-ia]").forEach((b) => b.onclick = () => {
+      const items = A.sections[+b.dataset.si].items, ii = +b.dataset.ii, a = b.dataset.ia;
+      if (a === "up") mv(items, ii, -1);
+      if (a === "down") mv(items, ii, 1);
+      if (a === "del") items.splice(ii, 1);
+      setDirty(); renderCV();
+    });
+  }
+  $("#addSec").onclick = () => { A.sections.push({ title: "새 항목", items: [{ date: "", text: "" }] }); setDirty(); renderCV(); };
+
+  function renderSkills() {
+    $("#skillGroups").innerHTML = A.skills.map((g, gi) => box(`
+      <div class="info-row" style="grid-template-columns:1fr auto auto auto">
+        <input type="text" data-g="${gi}" value="${esc(g.group)}" placeholder="그룹 이름 (예: 3D Modeling)" style="font-weight:700">
+        <button data-ga="up" data-gi="${gi}">↑</button><button data-ga="down" data-gi="${gi}">↓</button><button data-ga="del" data-gi="${gi}" class="danger">그룹 삭제</button>
+      </div>
+      ${(g.items || []).map((it, ii) => `
+        <div class="info-row" style="grid-template-columns:1fr 150px auto">
+          <input type="text" data-sk="name" data-gi="${gi}" data-ii="${ii}" value="${esc(it.name)}" placeholder="프로그램 이름">
+          <select data-sk="level" data-gi="${gi}" data-ii="${ii}">${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${+it.level === n ? "selected" : ""}>${"●".repeat(n)}${"○".repeat(5 - n)}</option>`).join("")}</select>
+          <button data-ka="del" data-gi="${gi}" data-ii="${ii}" class="danger">✕</button>
+        </div>`).join("")}
+      <button data-ga="addItem" data-gi="${gi}">+ 프로그램 추가</button>`)).join("");
+    const r = $("#skillGroups");
+    r.querySelectorAll("input[data-g]").forEach((i) => i.oninput = () => { A.skills[i.dataset.g].group = i.value; setDirty(); });
+    r.querySelectorAll("[data-sk]").forEach((i) => i.oninput = i.onchange = () => { const it = A.skills[i.dataset.gi].items[i.dataset.ii]; it[i.dataset.sk] = i.dataset.sk === "level" ? +i.value : i.value; setDirty(); });
+    r.querySelectorAll("button[data-ga]").forEach((b) => b.onclick = () => {
+      const gi = +b.dataset.gi, a = b.dataset.ga;
+      if (a === "up") mv(A.skills, gi, -1);
+      if (a === "down") mv(A.skills, gi, 1);
+      if (a === "del") { if (!confirm(`'${A.skills[gi].group}' 그룹을 삭제할까요?`)) return; A.skills.splice(gi, 1); }
+      if (a === "addItem") (A.skills[gi].items ||= []).push({ name: "", level: 3 });
+      setDirty(); renderSkills();
+    });
+    r.querySelectorAll("button[data-ka]").forEach((b) => b.onclick = () => { A.skills[+b.dataset.gi].items.splice(+b.dataset.ii, 1); setDirty(); renderSkills(); });
+  }
+  $("#addSkillGroup").onclick = () => { A.skills.push({ group: "새 그룹", items: [{ name: "", level: 3 }] }); setDirty(); renderSkills(); };
+  renderCV(); renderSkills();
+  const showAbout = () => { $("#aboutImg").src = src(S.about.image); $("#aboutImg").onerror = function () { this.onerror = null; this.src = PH; }; };
+  showAbout();
+  makeDrop($("#aboutDrop"), false, async (fs) => { const p = await saveImage(fs[0], "about"); if (p) { S.about.image = p; showAbout(); setDirty(); toast("사진을 넣었어요"); } });
+
+  // ---------- 글씨 설정 ----------
+  const WEIGHTS = [[300, "얇게"], [400, "보통"], [500, "중간"], [600, "약간 굵게"], [700, "굵게"], [800, "아주 굵게"]];
+  S.textStyle ||= {};
+  S.textStyle.font ||= "Pretendard (기본)";
+  S.textStyle.parts ||= {};
+  const part = (k) => (S.textStyle.parts[k] ||= { size: TEXT_PARTS[k][1], weight: TEXT_PARTS[k][2] });
+  $("#fontSel").innerHTML = Object.keys(FONTS).map((n) => `<option ${n === S.textStyle.font ? "selected" : ""}>${esc(n)}</option>`).join("");
+  $("#fontSel").onchange = (e) => { S.textStyle.font = e.target.value; applyTextStyle(S.textStyle); setDirty(); };
+  function renderTextParts() {
+    $("#textParts").innerHTML = Object.entries(TEXT_PARTS).map(([k, [name, , , sample]]) => {
+      const p = part(k);
+      return `<div class="ts-row" data-k="${k}">
+        <span class="nm">${esc(name)}</span>
+        <span class="sz"><input type="range" min="10" max="60" value="${p.size}"><input type="number" min="8" max="120" value="${p.size}"></span>
+        <span class="sz mo"><input type="number" class="msz" min="8" max="120" value="${p.mSize || ""}" placeholder="${p.size}" title="비우면 PC와 같은 크기"><button type="button" class="mreset" title="PC와 같게">↺</button></span>
+        <select>${WEIGHTS.map(([w, l]) => `<option value="${w}" ${+p.weight === w ? "selected" : ""}>${w} ${l}</option>`).join("")}</select>
+        <span class="pv" style="font-size:var(--fs-${k});font-weight:var(--fw-${k})">${esc(sample)}</span>
+      </div>`;
+    }).join("");
+    document.querySelectorAll(".ts-row").forEach((row) => {
+      const p = part(row.dataset.k);
+      const [range, num] = row.querySelectorAll(".sz:not(.mo) input");
+      const msz = row.querySelector(".msz");
+      const setSize = (v) => { v = Math.max(8, Math.min(120, +v || p.size)); p.size = v; range.value = v; num.value = v; msz.placeholder = v; applyTextStyle(S.textStyle); setDirty(); };
+      range.oninput = () => setSize(range.value);
+      num.onchange = () => setSize(num.value);
+      // 모바일 크기: 비우면 PC 크기를 따라가요
+      const setM = (v) => { v = String(v).trim(); if (v === "") delete p.mSize; else { p.mSize = Math.max(8, Math.min(120, +v || p.size)); msz.value = p.mSize; } applyTextStyle(S.textStyle); setDirty(); };
+      msz.onchange = () => setM(msz.value);
+      row.querySelector(".mreset").onclick = () => { msz.value = ""; setM(""); };
+      row.querySelector("select").onchange = (e) => { p.weight = +e.target.value; applyTextStyle(S.textStyle); setDirty(); };
+    });
+  }
+  $("#resetText").onclick = () => {
+    if (!confirm("글씨체·크기·굵기를 모두 기본값으로 되돌릴까요?")) return;
+    S.textStyle = { font: "Pretendard (기본)", parts: {} };
+    $("#fontSel").value = S.textStyle.font;
+    renderTextParts(); applyTextStyle(S.textStyle); setDirty();
+  };
+  renderTextParts();
+  applyTextStyle(S.textStyle);
+
+  function splitParas(t) { return t.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean); }
+
+  // ---------- 프로젝트 ----------
+  const openSet = new Set();
+  const editImg = new Map(); // 프로젝트 → 위치를 고치고 있는 상세 사진
+  function renderProjects() {
+    if (window.__renderHero) window.__renderHero(); // 슬라이드의 '연결할 프로젝트' 목록도 새로
+    const list = $("#projList");
+    list.innerHTML = "";
+    P.forEach((p, idx) => {
+      const el = document.createElement("div");
+      el.className = "proj" + (openSet.has(p) ? " open" : "");
+      const cats = S.categories;
+      el.innerHTML = `
+        <div class="proj-head">
+          ${imgTag(p.cover)}
+          <div class="t"><b>${esc(p.id)} · ${esc(p.title)}</b><small>${esc(p.category)} · 상세 사진 ${(p.images || []).length}장</small></div>
+          <button data-a="up" ${idx === 0 ? "disabled" : ""}>↑</button>
+          <button data-a="down" ${idx === P.length - 1 ? "disabled" : ""}>↓</button>
+          <button data-a="del" class="danger">삭제</button>
+        </div>
+        <div class="proj-body">
+          <div class="row" style="margin-top:14px">
+            <label class="f"><span>코드 (영문·숫자, 겹치지 않게)</span><input type="text" data-f="id" value="${esc(p.id)}"></label>
+            <label class="f"><span>프로젝트 이름</span><input type="text" data-f="title" value="${esc(p.title)}"></label>
+            <label class="f"><span>카테고리</span><select data-f="category">${cats.map((c) => `<option ${c === p.category ? "selected" : ""}>${esc(c)}</option>`).join("")}${cats.includes(p.category) ? "" : `<option selected>${esc(p.category)}</option>`}</select></label>
+          </div>
+          <div class="sub">대표 사진 (목록에 보이는 사진 · 세로 사진 추천)</div>
+          <div class="cover-box">
+            <div class="pos-frames">
+              <div class="pos-frame pc" title="끌어서 보이는 부분을 옮기세요">${imgTag(p.cover)}</div>
+              <div class="pos-frame mo" title="끌어서 보이는 부분을 옮기세요">${imgTag(p.cover)}</div>
+              <small>PC 목록</small><small>📱 모바일</small>
+            </div>
+            <div class="pos-side">
+              <div class="pos-ctl">
+                <b>사진 위치</b> <span class="hint">사진을 마우스로 끌어서 옮기거나 아래 막대로 맞추세요.</span>
+                <label>좌 ↔ 우 <input type="range" data-pos="x" min="0" max="100" step="1"></label>
+                <label>위 ↕ 아래 <input type="range" data-pos="y" min="0" max="100" step="1"></label>
+                <label>확대 <input type="range" data-pos="zoom" min="1" max="3" step="0.05"></label>
+                <button type="button" data-pos="reset">가운데로 되돌리기</button>
+              </div>
+              <div class="drop" data-drop="cover">사진을 바꾸려면 여기로 끌어다 놓거나 클릭해서 선택</div>
+            </div>
+          </div>
+          <div class="sub">상세 사진 (위에서부터 순서대로 보여요)</div>
+          <div class="thumbs">${(p.images || []).map((im, i) => `
+            <div class="thumb${editImg.get(p) === im ? " editing" : ""}">${imgTag(im)}${(p.imageCrop || {})[im] ? `<span class="badge">위치 조정됨</span>` : ""}
+              <div class="tools"><button data-img="left" data-i="${i}" ${i === 0 ? "disabled" : ""}>←</button><button data-img="right" data-i="${i}" ${i === p.images.length - 1 ? "disabled" : ""}>→</button><button data-img="pos" data-i="${i}" title="보이는 부분·비율·확대 조절">위치</button><button data-img="del" data-i="${i}" class="danger">빼기</button></div>
+            </div>`).join("")}</div>
+          ${editImg.has(p) && (p.images || []).includes(editImg.get(p)) ? `
+          <div class="ipe">
+            <div class="ipe-frame">${imgTag(editImg.get(p))}</div>
+            <div class="pos-ctl">
+              <b>상세 사진 위치 – ${p.images.indexOf(editImg.get(p)) + 1}번째 사진</b>
+              <span class="hint">비율을 고르면 그 모양으로 잘라서 보여줘요. 사진을 끌거나 막대로 보이는 부분을 옮기고, 확대로 원하는 부분만 크게 보여줄 수 있어요. '원본 그대로'에서는 확대할 때만 위치가 적용돼요.</span>
+              <label>사진 비율 <select data-ip="ratio">${[["", "원본 그대로"], ["16/9", "가로 16:9"], ["3/2", "가로 3:2"], ["4/3", "가로 4:3"], ["1/1", "정사각 1:1"], ["4/5", "세로 4:5"], ["3/4", "세로 3:4"], ["2/3", "세로 2:3"]].map(([v, l]) => `<option value="${v}">${l}</option>`).join("")}</select></label>
+              <label>좌 ↔ 우 <input type="range" data-ip="x" min="0" max="100" step="1"></label>
+              <label>위 ↕ 아래 <input type="range" data-ip="y" min="0" max="100" step="1"></label>
+              <label>확대 <input type="range" data-ip="zoom" min="1" max="3" step="0.05"></label>
+              <div style="display:flex;gap:6px"><button type="button" data-ip="reset">원본으로 되돌리기</button><button type="button" data-ip="close">닫기</button></div>
+            </div>
+          </div>` : ""}
+          <div class="drop" data-drop="images">여러 장을 한꺼번에 끌어다 놓거나 클릭해서 선택</div>
+          <div class="sub">정보표</div>
+          <div class="infos">${(p.info || []).map(([k, v], i) => `
+            <div class="info-row"><input type="text" data-info="k" data-i="${i}" value="${esc(k)}" placeholder="항목"><input type="text" data-info="v" data-i="${i}" value="${esc(v)}" placeholder="내용"><button data-info="del" data-i="${i}" class="danger">✕</button></div>`).join("")}</div>
+          <button data-a="addInfo">+ 항목 추가</button>
+          <div class="sub">설명 (빈 줄로 문단 구분)</div>
+          <textarea data-f="description">${esc((p.description || []).join("\n\n"))}</textarea>
+        </div>`;
+      list.appendChild(el);
+
+      const head = $(".proj-head", el);
+      head.onclick = (e) => { if (e.target.closest("button")) return; openSet.has(p) ? openSet.delete(p) : openSet.add(p); el.classList.toggle("open"); };
+      el.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === "up") [P[idx - 1], P[idx]] = [P[idx], P[idx - 1]];
+        if (a === "down") [P[idx + 1], P[idx]] = [P[idx], P[idx + 1]];
+        if (a === "del") { if (!confirm(`'${p.title}' 프로젝트를 목록에서 삭제할까요?\n(images 폴더의 사진 파일은 지워지지 않아요)`)) return; P.splice(idx, 1); }
+        if (a === "addInfo") { (p.info ||= []).push(["", ""]); }
+        setDirty(); renderProjects();
+      });
+      el.querySelectorAll("[data-f]").forEach((i) => i.oninput = () => {
+        const f = i.dataset.f;
+        p[f] = f === "description" ? splitParas(i.value) : i.value;
+        if (f !== "description") $(".t", el).innerHTML = `<b>${esc(p.id)} · ${esc(p.title)}</b><small>${esc(p.category)} · 상세 사진 ${(p.images || []).length}장</small>`;
+        setDirty();
+      });
+      el.querySelectorAll("input[data-info]").forEach((i) => i.oninput = () => { p.info[i.dataset.i][i.dataset.info === "k" ? 0 : 1] = i.value; setDirty(); });
+      el.querySelectorAll("button[data-info=del]").forEach((b) => b.onclick = () => { p.info.splice(+b.dataset.i, 1); setDirty(); renderProjects(); });
+      el.querySelectorAll("[data-img]").forEach((b) => b.onclick = () => {
+        const i = +b.dataset.i, a = b.dataset.img, im = p.images;
+        if (a === "left") [im[i - 1], im[i]] = [im[i], im[i - 1]];
+        if (a === "right") [im[i + 1], im[i]] = [im[i], im[i + 1]];
+        if (a === "pos") { editImg.get(p) === im[i] ? editImg.delete(p) : editImg.set(p, im[i]); renderProjects(); return; }
+        if (a === "del") { const gone = im.splice(i, 1)[0]; if (p.imageCrop && !im.includes(gone)) { delete p.imageCrop[gone]; if (!Object.keys(p.imageCrop).length) delete p.imageCrop; } }
+        setDirty(); renderProjects();
+      });
+      // 상세 사진 위치 편집
+      const ipe = $(".ipe", el);
+      if (ipe) {
+        const path = editImg.get(p), frame = $(".ipe-frame", ipe), fim = $("img", frame);
+        const DEF = { ratio: "", x: 50, y: 50, zoom: 1 };
+        const cur = () => ({ ...DEF, ...((p.imageCrop || {})[path] || {}) });
+        const show = () => {
+          const c = cur();
+          frame.style.aspectRatio = c.ratio || "auto"; frame.classList.toggle("crop", !!c.ratio);
+          fim.style.objectPosition = `${c.x}% ${c.y}%`; fim.style.transformOrigin = `${c.x}% ${c.y}%`; fim.style.transform = `scale(${c.zoom})`;
+          ipe.querySelectorAll("[data-ip]").forEach((r) => { if (r.tagName !== "BUTTON") r.value = c[r.dataset.ip]; });
+        };
+        const set = (patch) => {
+          const c = { ...cur(), ...patch };
+          p.imageCrop ||= {};
+          if (!c.ratio && c.x == 50 && c.y == 50 && c.zoom == 1) delete p.imageCrop[path]; else p.imageCrop[path] = c;
+          if (!Object.keys(p.imageCrop).length) delete p.imageCrop;
+          show(); setDirty();
+          const th = el.querySelectorAll(".thumb")[p.images.indexOf(path)];
+          if (th) { let b = $(".badge", th); if (p.imageCrop && p.imageCrop[path]) { if (!b) th.querySelector("img").insertAdjacentHTML("afterend", `<span class="badge">위치 조정됨</span>`); } else if (b) b.remove(); }
+        };
+        ipe.querySelectorAll("input[data-ip]").forEach((r) => r.oninput = () => set({ [r.dataset.ip]: +r.value }));
+        $("select[data-ip=ratio]", ipe).onchange = (e) => set({ ratio: e.target.value });
+        $("button[data-ip=reset]", ipe).onclick = () => { if (p.imageCrop) { delete p.imageCrop[path]; if (!Object.keys(p.imageCrop).length) delete p.imageCrop; } set({}); };
+        $("button[data-ip=close]", ipe).onclick = () => { editImg.delete(p); renderProjects(); };
+        frame.onpointerdown = (e) => {
+          e.preventDefault(); frame.setPointerCapture(e.pointerId);
+          const sx = e.clientX, sy = e.clientY, c0 = cur(), w = frame.clientWidth, h = frame.clientHeight, k = 100 / Math.max(1, c0.zoom);
+          frame.onpointermove = (ev) => set({
+            x: Math.round(Math.max(0, Math.min(100, c0.x - (ev.clientX - sx) / w * k * 1.6))),
+            y: Math.round(Math.max(0, Math.min(100, c0.y - (ev.clientY - sy) / h * k * 1.6))) });
+          frame.onpointerup = frame.onpointercancel = () => { frame.onpointermove = null; };
+        };
+        show();
+      }
+      // 대표 사진 위치 조절 (끌기 + 막대)
+      const frames = el.querySelectorAll(".pos-frame");
+      const pos = () => (p.coverPos ||= { x: 50, y: 50, zoom: 1 });
+      const showPos = () => {
+        const c = p.coverPos || { x: 50, y: 50, zoom: 1 };
+        frames.forEach((f) => { const im = f.querySelector("img"); if (!im) return;
+          im.style.objectPosition = `${c.x}% ${c.y}%`; im.style.transformOrigin = `${c.x}% ${c.y}%`; im.style.transform = `scale(${c.zoom || 1})`; });
+        el.querySelectorAll("input[data-pos]").forEach((r) => r.value = c[r.dataset.pos] ?? (r.dataset.pos === "zoom" ? 1 : 50));
+      };
+      const changed = () => {
+        const c = p.coverPos;
+        if (c && c.x == 50 && c.y == 50 && c.zoom == 1) delete p.coverPos; // 기본값이면 저장 안 함
+        showPos(); setDirty();
+      };
+      el.querySelectorAll("input[data-pos]").forEach((r) => r.oninput = () => { pos()[r.dataset.pos] = +r.value; changed(); });
+      $("button[data-pos=reset]", el).onclick = () => { delete p.coverPos; changed(); };
+      frames.forEach((f) => {
+        f.onpointerdown = (e) => {
+          if (!p.cover) return;
+          e.preventDefault(); f.setPointerCapture(e.pointerId);
+          const sx = e.clientX, sy = e.clientY, c0 = { ...pos() }, w = f.clientWidth, h = f.clientHeight;
+          const k = 100 / Math.max(1, c0.zoom); // 확대했을 때는 더 천천히
+          f.onpointermove = (ev) => {
+            const c = pos();
+            c.x = Math.round(Math.max(0, Math.min(100, c0.x - (ev.clientX - sx) / w * k * 1.6)));
+            c.y = Math.round(Math.max(0, Math.min(100, c0.y - (ev.clientY - sy) / h * k * 1.6)));
+            changed();
+          };
+          f.onpointerup = f.onpointercancel = () => { f.onpointermove = null; };
+        };
+      });
+      showPos();
+      makeDrop($('[data-drop=cover]', el), false, async (fs) => {
+        const path = await saveImage(fs[0], p.id + "-cover"); if (!path) return;
+        p.cover = path; setDirty(); renderProjects(); toast("대표 사진을 넣었어요");
+      });
+      makeDrop($('[data-drop=images]', el), true, async (fs) => {
+        let n = 0;
+        for (const f of fs) { const path = await saveImage(f, p.id); if (path) { (p.images ||= []).push(path); n++; } }
+        if (n) { setDirty(); renderProjects(); toast(`사진 ${n}장을 넣었어요`); }
+      });
+    });
+  }
+  renderProjects();
+
+  $("#addProj").onclick = () => {
+    let n = P.length + 1, id;
+    do { id = "P" + String(n++).padStart(3, "0"); } while (P.some((x) => x.id === id));
+    const p = { id, title: "새 프로젝트", category: S.categories[0] || "", cover: "", info: [["대지위치", ""], ["연면적", ""]], description: [], images: [] };
+    P.unshift(p); openSet.add(p); setDirty(); renderProjects(); window.scrollTo({ top: $("#projList").offsetTop - 80, behavior: "smooth" });
+  };
+
+  // ---------- data.js 저장 ----------
+  $("#saveBtn").onclick = async () => {
+    const ids = P.map((p) => p.id.trim());
+    if (ids.some((x) => !x)) return alert("코드가 비어 있는 프로젝트가 있어요.");
+    const dup = ids.find((x, i) => ids.indexOf(x) !== i);
+    if (dup) return alert(`프로젝트 코드 '${dup}'가 겹쳐요. 서로 다르게 바꿔 주세요.`);
+    P.forEach((p) => p.id = p.id.trim());
+    const text =
+`/* =========================================================
+   이 파일은 admin.html(편집 페이지)에서 저장했어요.
+   직접 고쳐도 되지만, 따옴표와 쉼표를 지우지 않게 주의하세요.
+   ========================================================= */
+
+const SITE = ${JSON.stringify(S, null, 2)};
+
+const PROJECTS = ${JSON.stringify(P, null, 2)};
+`;
+    try {
+      const fh = await dir.getFileHandle("data.js", { create: true });
+      const w = await fh.createWritable(); await w.write(text); await w.close();
+      setDirty(false); toast("저장했어요! '사이트 보기'에서 확인하세요");
+    } catch (e) { alert("저장 실패: " + e.message); }
+  };
+
+  // ---------- 미리보기 창 (모바일 · PC) ----------
+  const pv = { open: false, mode: "mobile", page: "index.html" };
+  const frame = $("#pvFrame"), device = $("#pvDevice"), drawer = $("#pvDrawer");
+  const SIZES = { mobile: [375, 760], pc: [1280, 800] };
+  function pvPages() {
+    const opts = [["index.html", "첫 화면 · PROJECTS (목록)"], ...P.map((p) => [`project.html?id=${encodeURIComponent(p.id)}`, `프로젝트 · ${p.id} ${p.title}`]), ["about.html", "ABOUT"], ["contact.html", "CONTACT"]];
+    if (!opts.some(([v]) => v === pv.page)) pv.page = "index.html";
+    $("#pvPage").innerHTML = opts.map(([v, t]) => `<option value="${esc(v)}" ${v === pv.page ? "selected" : ""}>${esc(t)}</option>`).join("");
+  }
+  function pvLayout() {
+    if (!pv.open) return;
+    drawer.style.top = $(".bar").offsetHeight + "px";
+    drawer.classList.toggle("pc", pv.mode === "pc");
+    document.body.classList.toggle("pv-pc", pv.mode === "pc");
+    $("#pvMobile").classList.toggle("on", pv.mode === "mobile");
+    $("#pvPc").classList.toggle("on", pv.mode === "pc");
+    device.className = "pv-device " + pv.mode;
+    const [w, h] = SIZES[pv.mode];
+    const stage = $("#pvStage"), border = pv.mode === "mobile" ? 16 : 0;
+    const scale = Math.min(1, (stage.clientWidth - 28 - border) / w, pv.mode === "pc" ? 1 : (stage.clientHeight - 28 - border) / h);
+    frame.style.width = w + "px"; frame.style.height = h + "px";
+    frame.style.transform = `scale(${scale})`;
+    device.style.width = Math.round(w * scale) + border + "px";
+    device.style.height = Math.round(h * scale) + border + "px";
+  }
+  function pvLoad() { frame.src = pv.page; }
+  const pvSend = () => { try { frame.contentWindow.postMessage({ type: "site-preview", S: JSON.parse(JSON.stringify(S)), P: JSON.parse(JSON.stringify(P)) }, "*"); } catch {} };
+  let pvTimer;
+  window.__pvSchedule = () => { if (!pv.open) return; clearTimeout(pvTimer); pvTimer = setTimeout(() => { pvPages(); pvSend(); }, 200); };
+  window.addEventListener("message", (e) => { if (e.source === frame.contentWindow && e.data && e.data.type === "site-ready") pvSend(); });
+  $("#pvToggle").onclick = () => {
+    pv.open = !pv.open;
+    document.body.classList.toggle("pv-open", pv.open);
+    $("#pvToggle").textContent = pv.open ? "✕ 미리보기 닫기" : "📱 미리보기";
+    if (pv.open) { pvPages(); pvLayout(); pvLoad(); }
+  };
+  $("#pvMobile").onclick = () => { pv.mode = "mobile"; pvLayout(); };
+  $("#pvPc").onclick = () => { pv.mode = "pc"; pvLayout(); };
+  $("#pvPage").onchange = (e) => { pv.page = e.target.value; pvLoad(); };
+  $("#pvReload").onclick = pvLoad;
+  window.addEventListener("resize", pvLayout);
+
+  window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+</body>
+</html>
