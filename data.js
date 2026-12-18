@@ -16,7 +16,7 @@ const SITE = {
     "ETC"
   ],
   "about": {
-    "image": "images/about-mxojs7pdvct.jpg",
+    "image": "images/about-mxskhfh2573.webp",
     "title": "ABOUT",
     "photoPos": "left",
     "name": "조경민",
